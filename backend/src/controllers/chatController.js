@@ -6,6 +6,7 @@ const { generateRAGAnswer } = require('../services/rag/generation/generateAnswer
 // @route   POST /api/chat/ask
 const askQuestion = async (req, res) => {
   try {
+    const startTime = Date.now();
     const { query, sessionId, knowledgeBaseId } = req.body;
 
     if (!query || !query.trim()) {
@@ -47,9 +48,19 @@ const askQuestion = async (req, res) => {
       chatHistory: session.messages,
     });
 
+    // Response time calculate karna
+    const responseTimeMs = Date.now() - startTime;
+    const responseTimeSec = (responseTimeMs / 1000).toFixed(2);
+
     // 4. User message aur Assistant response save karna
     session.messages.push({ role: 'user', content: query });
-    session.messages.push({ role: 'assistant', content: answer, citations });
+    session.messages.push({
+      role: 'assistant',
+      content: answer,
+      citations,
+      responseTimeMs,
+      responseTimeSec,
+    });
     await session.save();
 
     res.status(200).json({
@@ -59,6 +70,8 @@ const askQuestion = async (req, res) => {
         title: session.title,
         answer,
         citations,
+        responseTimeMs,
+        responseTimeSec,
         messages: session.messages,
       },
     });

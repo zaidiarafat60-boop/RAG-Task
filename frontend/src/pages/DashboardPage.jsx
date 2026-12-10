@@ -13,6 +13,7 @@ import {
   Users,
   Sparkles,
   BookOpen,
+  Zap,
 } from 'lucide-react';
 import api from '../services/api';
 
@@ -109,6 +110,7 @@ export default function DashboardPage({ user, onLogout }) {
     if (!query.trim() || asking) return;
 
     const userText = query;
+    const clientStart = Date.now();
     setQuery('');
     setMessages((prev) => [...prev, { role: 'user', content: userText }]);
     setAsking(true);
@@ -120,9 +122,19 @@ export default function DashboardPage({ user, onLogout }) {
         knowledgeBaseId: selectedKbId || null,
       });
 
-      const { sessionId, messages: updatedMessages } = res.data.data;
+      const clientFallbackSec = ((Date.now() - clientStart) / 1000).toFixed(2);
+      const { sessionId, messages: updatedMessages, responseTimeSec } = res.data.data;
+
+      // Ensure latest assistant message always has responseTimeSec
+      const enrichedMessages = (updatedMessages || []).map((m, i) => {
+        if (i === updatedMessages.length - 1 && m.role === 'assistant' && !m.responseTimeSec) {
+          return { ...m, responseTimeSec: responseTimeSec || clientFallbackSec };
+        }
+        return m;
+      });
+
       setCurrentSessionId(sessionId);
-      setMessages(updatedMessages);
+      setMessages(enrichedMessages);
       fetchAllData(); // Refresh sessions & analytics
     } catch (err) {
       setMessages((prev) => [
@@ -352,6 +364,15 @@ export default function DashboardPage({ user, onLogout }) {
                       }`}
                     >
                       <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+
+                      {/* AI Response Time Badge */}
+                      {msg.role === 'assistant' && msg.responseTimeSec && (
+                        <div className="mt-3 flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">
+                            <Zap className="w-3 h-3" /> {msg.responseTimeSec}s response time
+                          </span>
+                        </div>
+                      )}
 
                       {/* Citations */}
                       {msg.citations && msg.citations.length > 0 && (

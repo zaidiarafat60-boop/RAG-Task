@@ -19,6 +19,12 @@ const messageSchema = new mongoose.Schema({
       snippet: String,
     },
   ],
+  responseTimeMs: {
+    type: Number,
+  },
+  responseTimeSec: {
+    type: String,
+  },
   timestamp: {
     type: Date,
     default: Date.now,
