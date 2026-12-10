@@ -4,19 +4,25 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const connectDB = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
+const orgRoutes = require('./routes/orgRoutes');
+const documentRoutes = require('./routes/documentRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 const app = express();
 
-// Database Connect
 connectDB();
 
-// Middlewares
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(morgan('dev'));
 
-// Health Check Route
+app.use('/api/auth', authRoutes);
+app.use('/api/org', orgRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/chat', chatRoutes);
+
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,

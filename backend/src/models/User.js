@@ -48,12 +48,11 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Save karne se pehle password hash karein
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+// Save karne se pehle password hash karein (Mongoose v9 async hook)
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 // Login ke time password compare karne ke liye method
